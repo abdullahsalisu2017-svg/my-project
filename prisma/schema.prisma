@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  NATIONAL_ADMIN
+  STATE_ADMIN
+  AGENT
+  VIEWER
+}
+
+enum ReportStatus {
+  RECEIVED
+  UNDER_REVIEW
+  ASSIGNED
+  INVESTIGATING
+  RESOLVED
+  REJECTED
+}
+
+enum ReportCategory {
+  THEFT
+  FRAUD
+  ASSAULT
+  DOMESTIC_VIOLENCE
+  CYBERCRIME
+  KIDNAPPING
+  HOMICIDE
+  VANDALISM
+  OTHER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         UserRole
+  jurisdiction String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  updates      ReportUpdate[]
+  auditLogs    AuditLog[]
+}
+
+model Report {
+  id          String         @id @default(cuid())
+  reportNumber String        @unique
+  anonymous   Boolean        @default(false)
+  reporterName String?
+  reporterEmail String?
+  reporterPhone String?
+  category    ReportCategory
+  description String
+  incidentDate DateTime?
+  state       String
+  lga         String
+  address     String?
+  latitude    Float?
+  longitude   Float?
+  status      ReportStatus   @default(RECEIVED)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  evidence    Evidence[]
+  updates     ReportUpdate[]
+}
+
+model ReportUpdate {
+  id        String       @id @default(cuid())
+  reportId  String
+  report    Report       @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  status    ReportStatus
+  note      String
+  staffId   String
+  staff     User         @relation(fields: [staffId], references: [id])
+  createdAt DateTime     @default(now())
+}
+
+model Evidence {
+  id        String   @id @default(cuid())
+  reportId  String
+  report    Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  fileName  String
+  fileUrl   String
+  mimeType  String
+  fileSize  Int
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String
+  details   String
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  ipAddress String?
+  createdAt DateTime @default(now())
+}
